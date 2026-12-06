@@ -1,77 +1,162 @@
 
 <?php
-
 require_once __DIR__ . '/../../class/database.php';
 
 $db = new Database();
+$error = "";
 
-$id = $_GET['id'] ?? null;
+// Ambil dan validasi ID artikel
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
-// Validasi ID
-if (!$id || !filter_var($id, FILTER_VALIDATE_INT)) {
-    echo "ID artikel tidak valid.";
-    $db->close();
-    exit;
-}
-
-// Ambil data artikel berdasarkan ID
-$stmt = $db->getConnection()->prepare(
-    "SELECT * FROM artikel WHERE id = ?"
-);
-
-$stmt->bind_param("i", $id);
-$stmt->execute();
-
-$result = $stmt->get_result();
-$artikel = $result->fetch_assoc();
-
-if (!$artikel) {
-    echo "Artikel tidak ditemukan.";
-    $db->close();
-    exit;
-}
-
-// Proses update
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
-    $judul = trim($_POST["judul"]);
-    $isi = trim($_POST["isi"]);
-
-    $update = $db->getConnection()->prepare(
-        "UPDATE artikel SET judul = ?, isi = ? WHERE id = ?"
+if (!$id || $id <= 0) {
+    $error = "ID artikel tidak valid.";
+    $artikel = null;
+} else {
+    // Ambil data artikel
+    $stmt = $db->getConnection()->prepare(
+        "SELECT * FROM artikel WHERE id = ?"
     );
 
-    $update->bind_param("ssi", $judul, $isi, $id);
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
 
-    if ($update->execute()) {
-        $db->close();
+    $result = $stmt->get_result();
+    $artikel = $result->fetch_assoc();
 
-        header("Location: /Lab10Web/artikel/index");
-        exit;
-    } else {
-        echo "Gagal mengubah artikel.";
+    $stmt->close();
+
+    if (!$artikel) {
+        $error = "Artikel tidak ditemukan.";
     }
 }
 
+// Proses update artikel
+if ($_SERVER["REQUEST_METHOD"] === "POST" && $artikel) {
+
+    $judul = trim($_POST["judul"] ?? "");
+    $isi = trim($_POST["isi"] ?? "");
+
+    if ($judul === "" || $isi === "") {
+        $error = "Judul dan isi artikel wajib diisi.";
+    } else {
+
+        $update = $db->getConnection()->prepare(
+            "UPDATE artikel SET judul = ?, isi = ? WHERE id = ?"
+        );
+
+        if ($update) {
+            $update->bind_param("ssi", $judul, $isi, $id);
+
+            if ($update->execute()) {
+                $update->close();
+                $db->close();
+
+                header("Location: /Lab10Web/artikel/index");
+                exit;
+            } else {
+                $error = "Gagal mengubah artikel.";
+            }
+
+            $update->close();
+        } else {
+            $error = "Terjadi kesalahan saat menyiapkan query.";
+        }
+    }
+
+    // Pertahankan input jika validasi atau update gagal
+    $artikel['judul'] = $judul;
+    $artikel['isi'] = $isi;
+}
 ?>
 
-<h2>Edit Artikel</h2>
+<?php if ($error !== "" && !$artikel): ?>
 
-<form method="POST">
+    <div class="form-alert">
+        <?= htmlspecialchars($error) ?>
+    </div>
 
-    <label>Judul Artikel</label>
-    <input
-        type="text"
-        name="judul"
-        value="<?= htmlspecialchars($artikel['judul']) ?>"
-        required
-    >
+    <a href="/Lab10Web/artikel/index" class="btn btn-secondary">
+        Kembali ke Dashboard
+    </a>
 
-    <label>Isi Artikel</label>
-    <textarea name="isi" required><?= htmlspecialchars($artikel['isi']) ?></textarea>
+<?php else: ?>
 
-    <button type="submit">Update Artikel</button>
+    <div class="page-header">
+        <div>
+            <h2>Edit Artikel</h2>
+            <p>Perbarui informasi artikel yang tersimpan di ArticleHub.</p>
+        </div>
+    </div>
 
-</form>
+    <div class="breadcrumb">
+        <a href="/Lab10Web/artikel/index">Dashboard</a>
+        <span>/</span>
+        <strong>Edit Artikel</strong>
+    </div>
+
+    <div class="form-card">
+
+        <div class="form-card-header">
+            <div class="form-card-icon">✎</div>
+            <div>
+                <h3>Perbarui Informasi Artikel</h3>
+                <p>Ubah judul atau isi artikel sesuai kebutuhan.</p>
+            </div>
+        </div>
+
+        <?php if ($error !== ""): ?>
+            <div class="form-alert">
+                <?= htmlspecialchars($error) ?>
+            </div>
+        <?php endif; ?>
+
+        <form method="POST">
+
+            <div class="form-group">
+                <label for="judul">Judul Artikel</label>
+
+                <input
+                    type="text"
+                    id="judul"
+                    name="judul"
+                    value="<?= htmlspecialchars($artikel['judul']) ?>"
+                    placeholder="Masukkan judul artikel..."
+                    required
+                >
+
+                <small>Perbarui judul artikel jika diperlukan.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="isi">Isi Artikel</label>
+
+                <textarea
+                    id="isi"
+                    name="isi"
+                    rows="9"
+                    placeholder="Tuliskan isi artikel..."
+                    required
+                ><?= htmlspecialchars($artikel['isi']) ?></textarea>
+
+                <small>Pastikan isi artikel sudah sesuai sebelum disimpan.</small>
+            </div>
+
+            <div class="form-actions">
+
+                <a href="/Lab10Web/artikel/index" class="btn btn-secondary">
+                    Batal
+                </a>
+
+                <button type="submit" class="btn btn-primary">
+                    Update Artikel
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+<?php endif; ?>
 
 <?php $db->close(); ?>

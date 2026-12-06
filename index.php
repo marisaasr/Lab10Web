@@ -1,5 +1,6 @@
 
 <?php
+ob_start();
 
 require_once __DIR__ . "/class/Database.php";
 require_once __DIR__ . "/class/Form.php";
@@ -20,16 +21,18 @@ $page   = $segments[1] ?? "index";
 
 // Daftar halaman yang diizinkan
 
+
 $routes = [
     "artikel/index"  => __DIR__ . "/module/artikel/index.php",
     "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
     "artikel/ubah"   => __DIR__ . "/module/artikel/ubah.php",
-    "artikel/hapus"  => __DIR__ . "/module/artikel/hapus.php"
+    "artikel/hapus"  => __DIR__ . "/module/artikel/hapus.php",
     "artikel/detail" => __DIR__ . "/module/artikel/detail.php"
 ];
 
 
-// Menentukan route
+
+// Menentukan route      
 $routeKey = $module . "/" . $page;
 
 // Memanggil template header
