@@ -1,30 +1,23 @@
 <?php
-
-require_once __DIR__ . '/../../class/database.php';
-
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405); exit("Metode tidak diizinkan.");
+}
+verify_csrf();
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+if (!$id || $id <= 0) {
+    http_response_code(400); exit("ID artikel tidak valid.");
+}
 $db = new Database();
-
-$id = $_GET['id'] ?? null;
-
-if (!$id || !filter_var($id, FILTER_VALIDATE_INT)) {
-    echo "ID artikel tidak valid.";
+try {
+    $stmt = $db->getConnection()->prepare("DELETE FROM artikel WHERE id = ?");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    $stmt->close();
+} catch (Throwable $e) {
+    error_log($e->getMessage());
     $db->close();
-    exit;
+    http_response_code(500); exit("Gagal menghapus artikel.");
 }
-
-$stmt = $db->getConnection()->prepare(
-    "DELETE FROM artikel WHERE id = ?"
-);
-
-$stmt->bind_param("i", $id);
-
-if ($stmt->execute()) {
-    header("Location: /Lab10Web/artikel/index");
-    exit;
-} else {
-    echo "Gagal menghapus artikel.";
-}
-
 $db->close();
-
-?>
+header("Location: /Lab10Web/artikel/index");
+exit;

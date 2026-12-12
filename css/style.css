@@ -1211,3 +1211,9 @@ textarea {
         padding: 16px 10px;
     }
 }
+
+
+/* Praktikum 11: inline POST action form */
+.inline-form { display: inline-flex; margin: 0; }
+.inline-form button { margin-top: 0; }
+.action-buttons .delete-btn { border: 0; cursor: pointer; font-family: inherit; }
